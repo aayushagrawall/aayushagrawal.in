@@ -47,4 +47,8 @@ export const TOUCH: boolean = (() => {
         return false;
     }
 })();
+// Live visitors: people in the room at the same time see each other's pointer as a small
+// glowing light (World/Presence.ts, served by the files.aayushagrawal.in Worker).
+export const LIVE_ROOM = true;
+
 export const PHONE: boolean = TOUCH && Math.min(window.screen.width, window.screen.height) < 768;

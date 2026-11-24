@@ -6,6 +6,7 @@ import AudioManager from '../Audio/AudioManager';
 import Personal from './Personal';
 import BakedRoom from './BakedRoom';
 import Toys from './Toys';
+import Presence from './Presence';
 
 export default class World {
     application: Application;
@@ -19,6 +20,7 @@ export default class World {
     personal: Personal;
     room: BakedRoom;
     toys: Toys;
+    presence: Presence;
 
     constructor() {
         this.application = new Application();
@@ -33,6 +35,7 @@ export default class World {
             this.audioManager = new AudioManager();
             this.personal = new Personal(this.computerSetup.bakedModel.getModel(), this.room.raycastTarget, [this.computerSetup.bakedModel.material]);
             this.toys = new Toys(this.room);
+            this.presence = new Presence(this.room);
         });
     }
 
@@ -42,5 +45,6 @@ export default class World {
         if (this.personal) this.personal.update();
         if (this.room) this.room.update();
         if (this.toys) this.toys.update();
+        if (this.presence) this.presence.update();
     }
 }
