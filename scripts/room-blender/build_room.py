@@ -355,9 +355,11 @@ def build():
         for j, (sx, upper, sole, accent) in enumerate(SNEAKERS[i]):
             sneaker(f'sneaker{i}{j}', sx, sy + 25, BACK + 200, upper, sole, accent, bake, flip=(j % 2 == 1))
     # shoe boxes stacked in the corner
-    bxs = [(5300, 0, box_orange), (5300, 1, box_black), (5300, 2, box_orange), (4350, 0, box_white), (4350, 1, box_black)]
-    for i, (x, level, m) in enumerate(bxs):
-        y = FLOOR + 200 + level * 400
+    # (two on top of the mini fridge, one on the floor beside it)
+    top = FRIDGE['y0'] + FRIDGE['h'] - FLOOR
+    bxs = [(5110, 0, box_orange, top), (5110, 1, box_black, top), (3950, 0, box_white, 0)]
+    for i, (x, level, m, base) in enumerate(bxs):
+        y = FLOOR + base + 200 + level * 400
         box(f'shoebox{i}', x + (level % 2) * 40, y, BACK + 500, 900, 390, 620, m, bake, bevel=6, rot_y=0.04 * (level - 1))
         box(f'shoebox_lid{i}', x + (level % 2) * 40, y + 205, BACK + 500, 920, 40, 640, box_black if m is not box_black else box_white, bake, rot_y=0.04 * (level - 1))
 
@@ -461,11 +463,11 @@ def build():
     area('led_bed_light', (bcx, FLOOR + 50, bcz), (bcx, FLOOR - 1000, bcz), '#ff2a2a', 0, 100, 100, lights_night)
     point('neon_light', (150, 3200, BACK + 450), '#ff2a2a', 220, 300, lights_night)
     # the fridge's own light, on day and night (a drinks fridge stays lit)
-    fx = FRIDGE['x0'] + 260
+    fx = FRIDGE['cx']
     fy = FRIDGE['y0'] + FRIDGE['h'] - 160
-    fz = (FRIDGE['z0'] + FRIDGE['z1']) / 2
-    area('fridge_light', (fx, fy, fz), (fx - 500, FLOOR, fz), '#e4eeff', 70, 300, FRIDGE['z1'] - FRIDGE['z0'] - 200, lights_night)
-    area('fridge_light_day', (fx, fy, fz), (fx - 500, FLOOR, fz), '#e4eeff', 25, 300, FRIDGE['z1'] - FRIDGE['z0'] - 200, lights_day)
+    fz = FRIDGE['back'] + FRIDGE['depth'] - 260
+    area('fridge_light', (fx, fy, fz), (fx, FLOOR, fz + 500), '#e4eeff', 70, FRIDGE['w'] - 200, 300, lights_night)
+    area('fridge_light_day', (fx, fy, fz), (fx, FLOOR, fz + 500), '#e4eeff', 25, FRIDGE['w'] - 200, 300, lights_day)
     # a soft cool fill from above, so the room reads at night without killing the mood
     area('night_fill', ((X0 + X1) / 2, 9000, 2500), ((X0 + X1) / 2, FLOOR, 2500), '#6f7fae', 2600, 9000, 7000, lights_night)
     area('moon', ((wx0 + wx1) / 2, (wy0 + wy1) / 2, BACK - 150), ((wx0 + wx1) / 2, 0, 3000), '#7f9cff', 260, wx1 - wx0, wy1 - wy0, lights_night)
@@ -483,9 +485,9 @@ PHONE = dict(at=(-1320, DESK_Y, 1330), yaw=0.15, w=250, l=520, t=30)
 CASE = dict(at=(1250, DESK_Y, 1150), yaw=-0.2, w=220, d=170, hb=70, hl=36)
 META = {}  # positions the site needs (pivots, eyes, screen), written to room.json
 PLANT = dict(at=(-5000, 900), pot_r=430, pot_h=900)
-# x0 is the open (glass) front, facing -X into the room; the back stands off the right wall
-FRIDGE = dict(x0=5000, x1=6150, z0=1960, z1=3080, y0=FLOOR + 60, h=1800)
-CLOCK = dict(at=(700, 2600), r=380)  # (Y, Z) of the centre on the right wall
+# in the back-right corner under the sneaker shelves, its glass front facing the room (+Z)
+FRIDGE = dict(cx=5110, w=1120, back=BACK + 40, depth=1150, y0=FLOOR + 60, h=1800)
+CLOCK = dict(at=(4500, 3220), r=360)  # (X, Y) of the centre on the back wall, above the shelves
 
 
 def smooth(ob):
@@ -747,74 +749,80 @@ def build_plant(coll):
 
 def build_fridge(coll, glow_coll):
     """A small glass-front drinks fridge, stocked with White cans. The glass is left out: the
-    site draws everything opaque, so the cans stay visible behind a black door frame."""
-    x0, x1, z0, z1, y0, H = (FRIDGE[k] for k in ('x0', 'x1', 'z0', 'z1', 'y0', 'h'))
+    site draws everything opaque, so the cans stay visible behind a black door frame.
+    Built in the fridge's own terms: u = depth behind the front, v = sideways (+X), then placed."""
+    cx, W, D, y0, H = FRIDGE['cx'], FRIDGE['w'], FRIDGE['depth'], FRIDGE['y0'], FRIDGE['h']
+    zf = FRIDGE['back'] + D  # the front
+
+    def fb(name, u, y, v, du, h, dv, m, **kw):
+        return box(name, cx + v, y, zf - u, dv, h, du, m, coll, **kw)
+
+    def fc(name, u, y, v, r, h, m, seg=16):
+        return cyl(name, cx + v, y, zf - u, r, h, m, coll, seg=seg)
+
     body = mat('fridge', '#1b1c1f', 0.35)
     liner = mat('fridge_liner', '#e3e6e8', 0.6)
     wire = mat('fridge_shelf', '#b9bec2', 0.4)
     can_m = mat('can_white', '#eceae4', 0.3)
     band = mat('can_band', '#b3222a', 0.45)
     T = 70
-    D, W = x1 - x0, z1 - z0
-    cx, cz, cy = (x0 + x1) / 2, (z0 + z1) / 2, y0 + H / 2
+    cy = y0 + H / 2
     # the cabinet: top, plinth, two sides and a back
-    box('fridge_top', cx, y0 + H - T / 2, cz, D, T, W, body, coll, bevel=12)
-    box('fridge_plinth', cx, y0 + 90, cz, D, 180, W, body, coll, bevel=8)
-    for zz in (z0 + T / 2, z1 - T / 2):
-        box('fridge_side', cx, cy, zz, D, H, T, body, coll, bevel=12)
-    box('fridge_back', x1 - T / 2, cy, cz, T, H, W, body, coll)
-    for fx in (x0 + 90, x1 - 90):
-        for fz in (z0 + 90, z1 - 90):
-            cyl('fridge_foot', fx, FLOOR + 30, fz, 40, 60, body, coll, seg=10)
+    fb('fridge_top', D / 2, y0 + H - T / 2, 0, D, T, W, body, bevel=12)
+    fb('fridge_plinth', D / 2, y0 + 90, 0, D, 180, W, body, bevel=8)
+    for vv in (-W / 2 + T / 2, W / 2 - T / 2):
+        fb('fridge_side', D / 2, cy, vv, D, H, T, body, bevel=12)
+    fb('fridge_back', D - T / 2, cy, 0, T, H, W, body)
+    for uu in (90, D - 90):
+        for vv in (-W / 2 + 90, W / 2 - 90):
+            fc('fridge_foot', uu, FLOOR + 30, vv, 40, 60, body, seg=10)
     # white liner inside
     iy0, iy1 = y0 + 180, y0 + H - T
-    iz0, iz1 = z0 + T, z1 - T
-    box('fridge_liner_back', x1 - T - 8, (iy0 + iy1) / 2, cz, 16, iy1 - iy0, iz1 - iz0, liner, coll)
-    for zz in (iz0 + 8, iz1 - 8):
-        box('fridge_liner_side', (x0 + x1 - T) / 2 + 40, (iy0 + iy1) / 2, zz, D - T - 80, iy1 - iy0, 16, liner, coll)
-    box('fridge_liner_top', (x0 + x1 - T) / 2 + 40, iy1 - 8, cz, D - T - 80, 16, iz1 - iz0, liner, coll)
-    box('fridge_liner_floor', (x0 + x1 - T) / 2 + 40, iy0 + 8, cz, D - T - 80, 16, iz1 - iz0, liner, coll)
+    iv = W / 2 - T  # half the inner width
+    du, um = D - T - 80, (D - T) / 2 - 40  # liner depth and its middle
+    fb('fridge_liner_back', D - T - 8, (iy0 + iy1) / 2, 0, 16, iy1 - iy0, 2 * iv, liner)
+    for vv in (-iv + 8, iv - 8):
+        fb('fridge_liner_side', um, (iy0 + iy1) / 2, vv, du, iy1 - iy0, 16, liner)
+    fb('fridge_liner_top', um, iy1 - 8, 0, du, 16, 2 * iv, liner)
+    fb('fridge_liner_floor', um, iy0 + 8, 0, du, 16, 2 * iv, liner)
     # the door: a black frame standing just proud of the cabinet, with a bar handle
     fw = 90
-    fxp = x0 - 25
-    box('fridge_door_t', fxp, iy1 - fw / 2 + T, cz, 50, fw + T, W, body, coll, bevel=10)
-    box('fridge_door_b', fxp, iy0 + fw / 2 - 40, cz, 50, fw + 80, W, body, coll, bevel=10)
-    for zz in (z0 + fw / 2, z1 - fw / 2):
-        box('fridge_door_s', fxp, cy + 50, zz, 50, H - 100, fw, body, coll, bevel=10)
-    box('fridge_handle', x0 - 90, cy + 120, z1 - 150, 40, 700, 40, mat('handle', '#8d9196', 0.3), coll, bevel=12)
+    fb('fridge_door_t', -25, iy1 - fw / 2 + T, 0, 50, fw + T, W, body, bevel=10)
+    fb('fridge_door_b', -25, iy0 + fw / 2 - 40, 0, 50, fw + 80, W, body, bevel=10)
+    for vv in (-W / 2 + fw / 2, W / 2 - fw / 2):
+        fb('fridge_door_s', -25, cy + 50, vv, 50, H - 100, fw, body, bevel=10)
+    fb('fridge_handle', -90, cy + 120, W / 2 - 150, 40, 700, 40, mat('handle', '#8d9196', 0.3), bevel=12)
     # three rows of cans on two wire shelves
     tier = (iy1 - iy0) / 3
     for t in range(3):
         sy = iy0 + 16 + t * tier
         if t > 0:
-            box('fridge_shelf', (x0 + x1 - T) / 2 + 40, sy, cz, D - T - 120, 16, iz1 - iz0 - 20, wire, coll)
-        for row, xx in enumerate((x0 + 330, x0 + 640)):
+            fb('fridge_shelf', um, sy, 0, D - T - 120, 16, 2 * iv - 20, wire)
+        for row, uu in enumerate((330, 640)):
             k = 4 if row == 0 else 3
             for i in range(k):
-                zz = iz0 + (iz1 - iz0) * (i + (0.5 if row == 0 else 1.0)) / 4
-                if zz > iz1 - 110:
-                    continue
-                cyl(f'fridge_can{t}{row}{i}', xx, sy + 200 + 8, zz, 105, 400, can_m, coll, seg=16)
-                cyl(f'fridge_can_band{t}{row}{i}', xx, sy + 200 + 40, zz, 107, 90, band, coll, seg=16)
+                vv = -iv + 2 * iv * (i + (0.5 if row == 0 else 1.0)) / 4
+                fc(f'fridge_can{t}{row}{i}', uu, sy + 208, vv, 105, 400, can_m)
+                fc(f'fridge_can_band{t}{row}{i}', uu, sy + 240, vv, 107, 90, band)
     # the light strip under the top, drawn unlit on the site
-    box('fridge_light', x0 + 160, iy1 - 30, cz, 40, 24, iz1 - iz0 - 120, mat('fridge_light', '#eef4ff', emit='#eef4ff', strength=0), glow_coll)
+    box('fridge_light', cx, iy1 - 30, zf - 160, 2 * iv - 120, 24, 40, mat('fridge_light', '#eef4ff', emit='#eef4ff', strength=0), glow_coll)
 
 
 def build_clock(coll):
-    """A wall clock on the right wall. The face and ticks are baked; the site draws the hands
-    (World/Personal.ts), set to the time in Bangalore."""
-    cy, cz = CLOCK['at']
+    """A wall clock on the back wall, above the sneaker shelves. The face and ticks are baked;
+    the site draws the hands (World/Personal.ts), set to the time in Bangalore."""
+    cx, cy = CLOCK['at']
     r = CLOCK['r']
     rim = mat('clock_rim', '#141416', 0.4)
     face = mat('clock_face', '#ece7dc', 0.7)
-    cyl('clock_rim', X1 - 40, cy, cz, r, 80, rim, coll, seg=48, axis='X')
-    cyl('clock_face', X1 - 86, cy, cz, r - 45, 12, face, coll, seg=48, axis='X')
+    cyl('clock_rim', cx, cy, BACK + 40, r, 80, rim, coll, seg=48, axis='Z')
+    cyl('clock_face', cx, cy, BACK + 86, r - 42, 12, face, coll, seg=48, axis='Z')
     for k in range(12):
         a = k * math.pi / 6
         big = k % 3 == 0
-        rr = r - 45 - (75 if big else 55)
-        box(f'clock_tick{k}', X1 - 96, cy + rr * math.cos(a), cz + rr * math.sin(a), 8, 110 if big else 60, 30 if big else 18, rim, coll, rot_x=a)
-    META['clock'] = {'center': [X1 - 100, cy, cz], 'r': r - 45}
+        rr = r - 42 - (70 if big else 50)
+        box(f'clock_tick{k}', cx + rr * math.sin(a), cy + rr * math.cos(a), BACK + 96, 28 if big else 16, 100 if big else 56, 8, rim, coll, rot_z=a)
+    META['clock'] = {'center': [cx, cy, BACK + 100], 'r': r - 42, 'normal': [0, 0, 1]}
 
 
 def sneaker(name, X, Y, Z, upper_c, sole_c, accent_c, coll, flip=False):
@@ -980,7 +988,7 @@ def preview(out, mode='night', samples=24, view='idle'):
     elif view == 'phone':
         frm, to = (0, 1100, 4200), (0, DESK_Y, 1200)
     elif view == 'fridge':
-        frm, to = (-1500, 1500, 7000), (5200, -800, 2500)
+        frm, to = (1500, 1500, 5500), (4800, -500, -1800)
     elif view == 'plant':
         frm, to = (-1000, 1200, 7500), (-4800, -1500, 900)
     else:

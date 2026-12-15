@@ -12,7 +12,7 @@ import { ROOM_DATA } from './roomData';
  *  - a cold can of White, his energy drink, in place of the coffee mug (click it: pssht)
  *  - an "Open to internships" neon sign that flickers on when you first come up to the desk
  *    (switch it off in src/Application/config.ts)
- *  - the hands of the wall clock above the mini fridge, set to the time in Bangalore (the
+ *  - the hands of the wall clock above the sneaker shelves, set to the time in Bangalore (the
  *    face is baked into the room; no second hand with reduced motion)
  *  - a warm sunset tint from 5 to 7 pm IST and a "Bangalore night" tint from 7 pm to 6 am
  *    (override with ?time=day / sunset / night, or the older ?night=1 / ?night=0)
@@ -368,30 +368,34 @@ export default class Personal {
 
     clock: { hour: THREE.Object3D; minute: THREE.Object3D; second: THREE.Object3D | null; shown: number } | null = null;
 
-    /** Hands for the wall clock baked into the room (its centre and radius come from the bake). */
+    /** Hands for the wall clock baked into the room (centre, radius and facing come from the bake). */
     addClockHands() {
-        const c = (ROOM_DATA.props as any).clock as { center: number[]; r: number } | undefined;
+        const c = (ROOM_DATA.props as any).clock as { center: number[]; r: number; normal?: number[] } | undefined;
         if (!c) return;
-        const [x, y, z] = c.center;
         const r = c.r;
-        // the face looks along -X: a hand turned by `rotation.x` points from 12 o'clock (+Y)
-        // towards 3 o'clock (+Z), clockwise as seen from the room
-        const hand = (length: number, width: number, tail: number, color: number, dx: number) => {
-            const g = new THREE.BoxGeometry(4, length + tail, width);
+        // a frame on the clock face: local +Z out of the wall, +Y to 12 o'clock; a hand turned by
+        // -rotation.z points clockwise as seen from the room
+        const face = new THREE.Object3D();
+        face.position.set(c.center[0], c.center[1], c.center[2]);
+        const n = new THREE.Vector3(...((c.normal || [0, 0, 1]) as [number, number, number])).normalize();
+        face.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), n);
+        this.group.add(face);
+        const hand = (length: number, width: number, tail: number, color: number, dz: number) => {
+            const g = new THREE.BoxGeometry(width, length + tail, 4);
             g.translate(0, (length - tail) / 2, 0);
             const pivot = new THREE.Object3D();
-            pivot.position.set(x - dx, y, z);
+            pivot.position.z = dz;
             pivot.add(new THREE.Mesh(g, this.basic({ color })));
-            this.group.add(pivot);
+            face.add(pivot);
             return pivot;
         };
         const hour = hand(r * 0.52, 26, 40, 0x18181a, 6);
         const minute = hand(r * 0.8, 16, 50, 0x18181a, 11);
         const second = REDUCED_MOTION ? null : hand(r * 0.86, 6, 70, 0xb3222a, 16);
         const cap = new THREE.Mesh(new THREE.CylinderGeometry(26, 26, 8, 20), this.basic({ color: 0x18181a }));
-        cap.rotation.z = Math.PI / 2;
-        cap.position.set(x - 20, y, z);
-        this.group.add(cap);
+        cap.rotation.x = Math.PI / 2;
+        cap.position.z = 20;
+        face.add(cap);
         this.clock = { hour, minute, second, shown: -1 };
         this.stepClock();
     }
@@ -407,9 +411,9 @@ export default class Personal {
         const min = Math.floor(s / 60) % 60;
         const hr = Math.floor(s / 3600) % 12;
         const turn = Math.PI * 2;
-        k.hour.rotation.x = ((hr + min / 60) / 12) * turn;
-        k.minute.rotation.x = ((min + sec / 60) / 60) * turn;
-        if (k.second) k.second.rotation.x = (sec / 60) * turn;
+        k.hour.rotation.z = -((hr + min / 60) / 12) * turn;
+        k.minute.rotation.z = -((min + sec / 60) / 60) * turn;
+        if (k.second) k.second.rotation.z = -(sec / 60) * turn;
     }
 
     lastFrame = performance.now();
