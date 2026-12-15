@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import Application from '../Application';
-import { OPEN_TO_INTERNSHIPS, SHOW_NAMEPLATE, SHOW_RESUME_FRAME } from '../config';
+import { OPEN_TO_INTERNSHIPS, SHOW_NAMEPLATE, SHOW_RESUME_FRAME, REDUCED_MOTION } from '../config';
+import { ROOM_DATA } from './roomData';
 
 /**
  * Aayush's personal touches on the desk:
@@ -11,6 +12,8 @@ import { OPEN_TO_INTERNSHIPS, SHOW_NAMEPLATE, SHOW_RESUME_FRAME } from '../confi
  *  - a cold can of White, his energy drink, in place of the coffee mug (click it: pssht)
  *  - an "Open to internships" neon sign that flickers on when you first come up to the desk
  *    (switch it off in src/Application/config.ts)
+ *  - the hands of the wall clock above the sneaker shelves, set to the time in Bangalore (the
+ *    face is baked into the room; no second hand with reduced motion)
  *  - a warm sunset tint from 5 to 7 pm IST and a "Bangalore night" tint from 7 pm to 6 am
  *    (override with ?time=day / sunset / night, or the older ?night=1 / ?night=0)
  *
@@ -48,6 +51,7 @@ export default class Personal {
         this.addCan(environment);
         if (OPEN_TO_INTERNSHIPS) this.addNeonSign(environment);
         this.addLamp(environment);
+        this.addClockHands();
         this.initTimeOfDay();
     }
 
@@ -362,6 +366,56 @@ export default class Personal {
         this.neon = { lit, glow, state: 'off', t0: 0 };
     }
 
+    clock: { hour: THREE.Object3D; minute: THREE.Object3D; second: THREE.Object3D | null; shown: number } | null = null;
+
+    /** Hands for the wall clock baked into the room (centre, radius and facing come from the bake). */
+    addClockHands() {
+        const c = (ROOM_DATA.props as any).clock as { center: number[]; r: number; normal?: number[] } | undefined;
+        if (!c) return;
+        const r = c.r;
+        // a frame on the clock face: local +Z out of the wall, +Y to 12 o'clock; a hand turned by
+        // -rotation.z points clockwise as seen from the room
+        const face = new THREE.Object3D();
+        face.position.set(c.center[0], c.center[1], c.center[2]);
+        const n = new THREE.Vector3(...((c.normal || [0, 0, 1]) as [number, number, number])).normalize();
+        face.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), n);
+        this.group.add(face);
+        const hand = (length: number, width: number, tail: number, color: number, dz: number) => {
+            const g = new THREE.BoxGeometry(width, length + tail, 4);
+            g.translate(0, (length - tail) / 2, 0);
+            const pivot = new THREE.Object3D();
+            pivot.position.z = dz;
+            pivot.add(new THREE.Mesh(g, this.basic({ color })));
+            face.add(pivot);
+            return pivot;
+        };
+        const hour = hand(r * 0.52, 26, 40, 0x18181a, 6);
+        const minute = hand(r * 0.8, 16, 50, 0x18181a, 11);
+        const second = REDUCED_MOTION ? null : hand(r * 0.86, 6, 70, 0xb3222a, 16);
+        const cap = new THREE.Mesh(new THREE.CylinderGeometry(26, 26, 8, 20), this.basic({ color: 0x18181a }));
+        cap.rotation.x = Math.PI / 2;
+        cap.position.z = 20;
+        face.add(cap);
+        this.clock = { hour, minute, second, shown: -1 };
+        this.stepClock();
+    }
+
+    /** Turns the hands to the time in Bangalore (UTC+5:30), once a second. */
+    stepClock() {
+        const k = this.clock;
+        if (!k) return;
+        const s = Math.floor((Date.now() + 5.5 * 3600e3) / 1000);
+        if (s === k.shown) return;
+        k.shown = s;
+        const sec = s % 60;
+        const min = Math.floor(s / 60) % 60;
+        const hr = Math.floor(s / 3600) % 12;
+        const turn = Math.PI * 2;
+        k.hour.rotation.z = -((hr + min / 60) / 12) * turn;
+        k.minute.rotation.z = -((min + sec / 60) / 60) * turn;
+        if (k.second) k.second.rotation.z = -(sec / 60) * turn;
+    }
+
     lastFrame = performance.now();
 
     /** Called every frame by World. */
@@ -369,6 +423,7 @@ export default class Personal {
         const now0 = performance.now();
         this.stepTime(now0 - this.lastFrame);
         this.lastFrame = now0;
+        this.stepClock();
         const n = this.neon;
         if (!n || n.state === 'on') return;
         const cam = (this.application as any).camera;

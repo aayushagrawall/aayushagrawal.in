@@ -18,6 +18,15 @@ Aayush Agrawal's 3D portfolio: a Three.js bedroom with a CRT computer that runs 
 | `scripts/` | `prerender.js` (indexable pages, sitemap), `resume-pdf.js`, texture/sound generators, `room-blender/` (Blender bake of the room). |
 | `public/` | Build output. Git-ignored; never edit. |
 
+`PRODUCT.md` describes the audience (mainly internship recruiters) and the positioning; read it before design or copy changes.
+
+## How the scene is wired
+
+- `Application` is a singleton: every subsystem calls `new Application()` and gets the same instance, which is how `World`, `Camera`, `Resources` and others reach each other. It holds three scenes: `scene` (WebGL), `cssScene` (the CSS3D monitor iframe) and `overlayScene`.
+- Assets are listed in `sources.ts` and loaded by `Utils/Resources.ts`; `World` builds once they are ready.
+- The 3D side and the React overlay UI (`UI/`, loading screen, etc.) talk through `UI/EventBus.ts` (DOM `CustomEvent`s, e.g. `loadingScreenDone`).
+- Debugging: `#debug` turns on the lil-gui panel (`Utils/Debug.ts`), `?debug` shows the FPS meter, `?next=1` turns on the `NEXT_FOR_EVERYONE` features.
+
 Key scene files: `World/BakedRoom.ts` (room, lighting, rain), `World/Toys.ts` (football, cat, bed, phone, neon), `World/Personal.ts` (desk items), `Camera/Camera.ts` + `CameraKeyframes.ts`, `UI/components/LoadingScreen.tsx`, `UI/PhoneLite.ts`, `config.ts` (switches).
 
 ## Commands

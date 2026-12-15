@@ -1,10 +1,23 @@
 // Written by scripts/room-blender/install.sh from the bake's room.json. Don't edit by hand.
 export const ROOM_DATA = {
     "lightMapIntensity": {
-        "night": 10.1293,
-        "day": 18.3731
+        "night": 20.007,
+        "day": 17.514
     },
     "props": {
+        "clock": {
+            "center": [
+                4500,
+                3220,
+                -2500.0
+            ],
+            "r": 318,
+            "normal": [
+                0,
+                0,
+                1
+            ]
+        },
         "cat": {
             "pivot": [
                 -4869.7,

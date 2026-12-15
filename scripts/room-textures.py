@@ -2,6 +2,7 @@
 
   python3 scripts/room-textures.py FONT_DIR scripts/room-blender/textures
   (then move window-*.webp to static/textures/room: the site shows those)
+  python3 scripts/room-textures.py FONT_DIR OUT rug deck     only the named textures
 
 FONT_DIR holds caveat-700.ttf (Caveat), grotesk-700/400.ttf (Space Grotesk), bebas.ttf
 (Bebas Neue), playfair-700.ttf / playfair-italic.ttf (Playfair Display) and oswald-300/600.ttf
@@ -452,6 +453,34 @@ def rug_dark(Wd=1024, Hd=704):
     save(Image.fromarray(np.uint8(np.clip(col, 0, 255))), 'rug.webp')
 
 
+# ---------- rug: a charcoal and bone checkerboard with a thin red border, white margin outside
+def rug_check(Wd=1024, Hd=704):
+    yy, xx = np.mgrid[0:Hd, 0:Wd]
+    m = 40  # margin (skipped by the rug's UVs)
+    charcoal, bone, red = np.array([44, 44, 48.0]), np.array([201, 193, 179.0]), np.array([142, 31, 38.0])
+    col = np.zeros((Hd, Wd, 3)) + charcoal
+    b = 46  # charcoal border, a red line inside it
+    x0, x1, y0, y1 = m + b, Wd - m - b, m + b, Hd - m - b
+    n_x, n_y = 8, 5
+    sq = min((x1 - x0) / n_x, (y1 - y0) / n_y)
+    ox = x0 + ((x1 - x0) - sq * n_x) / 2
+    oy = y0 + ((y1 - y0) - sq * n_y) / 2
+    inside = (xx >= ox) & (xx < ox + sq * n_x) & (yy >= oy) & (yy < oy + sq * n_y)
+    ci = np.floor((xx - ox) / sq).astype(int)
+    cj = np.floor((yy - oy) / sq).astype(int)
+    col[inside & ((ci + cj) % 2 == 0)] = bone
+    line = ((np.abs(xx - (ox - 16)) < 5) | (np.abs(xx - (ox + sq * n_x + 15)) < 5)) & (yy > oy - 21) & (yy < oy + sq * n_y + 20)
+    line |= ((np.abs(yy - (oy - 16)) < 5) | (np.abs(yy - (oy + sq * n_y + 15)) < 5)) & (xx > ox - 21) & (xx < ox + sq * n_x + 20)
+    col[line] = red
+    # wool: a fine pile noise and slightly soft edges between the squares
+    col *= (1 + 0.07 * noise(Wd, Hd, 70, 0.6))[..., None]
+    im = Image.fromarray(np.uint8(np.clip(col, 0, 255))).filter(ImageFilter.GaussianBlur(0.8))
+    col = np.asarray(im, float).copy()
+    border = (xx < m) | (xx >= Wd - m) | (yy < m) | (yy >= Hd - m)
+    col[border] = 255
+    save(Image.fromarray(np.uint8(col)), 'rug.webp')
+
+
 # ---------- slatted wood panel behind the desk
 def slats(w=1024, h=1024):
     im = Image.new('RGB', (w, h), (20, 18, 18))  # dark felt between the slats
@@ -492,17 +521,17 @@ def deck(w=320, h=1024):
 
 wall('wall-back.webp', True, True)
 wall('wall-side.webp', False, True)
-floor()
-for m in ('day', 'sunset', 'night'):
-    window(m)
-poster_static()
-poster_personal()
-poster_city()
-poster_404()
-polaroid_bw('polaroid-1.webp', 'imgurr.me', bw_upload)
-polaroid_bw('polaroid-2.webp', 'first bot', bw_bot)
-polaroid_bw('polaroid-3.webp', "utsav '25", bw_crowd)
-polaroid_bw('polaroid-4.webp', '3am commits', bw_code)
-rug_dark()
-slats()
-deck()
+STEPS = {
+    'floor': floor,
+    'windows': lambda: [window(m) for m in ('day', 'sunset', 'night')],
+    'posters': lambda: (poster_static(), poster_personal(), poster_city(), poster_404()),
+    'polaroids': lambda: (polaroid_bw('polaroid-1.webp', 'imgurr.me', bw_upload),
+                          polaroid_bw('polaroid-2.webp', 'first bot', bw_bot),
+                          polaroid_bw('polaroid-3.webp', "utsav '25", bw_crowd),
+                          polaroid_bw('polaroid-4.webp', '3am commits', bw_code)),
+    'rug': rug_check,
+    'slats': slats,
+    'deck': deck,
+}
+for name in (sys.argv[3:] or STEPS):
+    STEPS[name]()

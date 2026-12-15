@@ -6,6 +6,12 @@ export interface WhatsNewProps extends WindowAppProps {}
 // The changelog. Newest first; add a new entry at the top when the site changes.
 const CHANGES: { date: string; items: string[] }[] = [
     {
+        date: '15 December 2026',
+        items: [
+            'New in the 3D room: a mini fridge full of White cans that glows at night, a wall clock that shows the time in Bangalore, a big leafy plant in the corner by the bed, and a checked rug under the chair.',
+        ],
+    },
+    {
         date: '25 November 2026',
         items: [
             'You can now see other visitors in the 3D room: when someone else is looking around at the same time, a small coloured light shows where they are pointing, and a note in the corner says how many people are here.',

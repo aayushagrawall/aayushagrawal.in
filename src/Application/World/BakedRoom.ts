@@ -271,6 +271,11 @@ export default class BakedRoom {
                 return;
             }
             let m: THREE.MeshBasicMaterial;
+            if (name.startsWith('fridge_light')) {
+                // the mini fridge's light strip: cool white, always on (no breathing, no sleep)
+                child.material = new THREE.MeshBasicMaterial({ color: new THREE.Color('#eef4ff') });
+                return;
+            }
             if (name.startsWith('window_glass')) {
                 m = new THREE.MeshBasicMaterial({ map: this.windowTex.night! });
                 m.onBeforeCompile = (shader) => {
