@@ -425,11 +425,11 @@ def build():
     # by the site's shader so they can roll), and it casts no baked shadow (the site draws one)
     ball = sphere('football', *BALL, 330, mat('football', '#e8e6e0', 0.6), props, seg=32)
     ball.visible_shadow = False
-    cyl('plant_pot', -2700, FLOOR + 380, -1900, 380, 760, plant_pot, bake, r2=300, seg=24)
-    for k in range(9):
-        a = k * 2 * math.pi / 9
-        h = 1400 + 500 * ((k * 7) % 5) / 4
-        leaf_ob = box(f'snake_leaf{k}', -2700 + math.cos(a) * 120, FLOOR + 760 + h / 2, -1900 + math.sin(a) * 120, 130, h, 24, leaf, bake, rot_y=a, rot_x=0.08 * math.cos(a), rot_z=0.08 * math.sin(a))
+    build_plant(bake)
+
+    # ---- mini fridge against the right wall (between the skate decks and the rack), clock above
+    build_fridge(bake, glow)
+    build_clock(bake)
 
     # ---- the cat asleep on the bed, a phone and an earbuds case on the desk
     build_cat(props)
@@ -460,6 +460,12 @@ def build():
     area('led_desk_down', ((dx0 + dx1) / 2, DESK_Y - 200, dz0 + 400), ((dx0 + dx1) / 2, FLOOR, dz0 + 600), '#ff3020', 140, dx1 - dx0 - 500, 300, lights_night)
     area('led_bed_light', (bcx, FLOOR + 50, bcz), (bcx, FLOOR - 1000, bcz), '#ff2a2a', 0, 100, 100, lights_night)
     point('neon_light', (150, 3200, BACK + 450), '#ff2a2a', 220, 300, lights_night)
+    # the fridge's own light, on day and night (a drinks fridge stays lit)
+    fx = FRIDGE['x0'] + 260
+    fy = FRIDGE['y0'] + FRIDGE['h'] - 160
+    fz = (FRIDGE['z0'] + FRIDGE['z1']) / 2
+    area('fridge_light', (fx, fy, fz), (fx - 500, FLOOR, fz), '#e4eeff', 70, 300, FRIDGE['z1'] - FRIDGE['z0'] - 200, lights_night)
+    area('fridge_light_day', (fx, fy, fz), (fx - 500, FLOOR, fz), '#e4eeff', 25, 300, FRIDGE['z1'] - FRIDGE['z0'] - 200, lights_day)
     # a soft cool fill from above, so the room reads at night without killing the mood
     area('night_fill', ((X0 + X1) / 2, 9000, 2500), ((X0 + X1) / 2, FLOOR, 2500), '#6f7fae', 2600, 9000, 7000, lights_night)
     area('moon', ((wx0 + wx1) / 2, (wy0 + wy1) / 2, BACK - 150), ((wx0 + wx1) / 2, 0, 3000), '#7f9cff', 260, wx1 - wx0, wy1 - wy0, lights_night)
@@ -476,6 +482,10 @@ CAT = dict(at=(-4750, -2060, 5000), yaw=-1.98)  # on the duvet; yaw is Blender's
 PHONE = dict(at=(-1320, DESK_Y, 1330), yaw=0.15, w=250, l=520, t=30)
 CASE = dict(at=(1250, DESK_Y, 1150), yaw=-0.2, w=220, d=170, hb=70, hl=36)
 META = {}  # positions the site needs (pivots, eyes, screen), written to room.json
+PLANT = dict(at=(-5000, 900), pot_r=430, pot_h=900)
+# x0 is the open (glass) front, facing -X into the room; the back stands off the right wall
+FRIDGE = dict(x0=5000, x1=6150, z0=1960, z1=3080, y0=FLOOR + 60, h=1800)
+CLOCK = dict(at=(700, 2600), r=380)  # (Y, Z) of the centre on the right wall
 
 
 def smooth(ob):
@@ -656,6 +666,157 @@ SNEAKERS = [
 ]
 
 
+def rod(name, p0, p1, r, material, coll, seg=8, taper=0.7):
+    """A cylinder from scene point p0 to p1, thinner towards p1."""
+    a, b = V(*p0), V(*p1)
+    d = b - a
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=seg, radius1=r / 1000, radius2=r * taper / 1000, depth=d.length)
+    ob = mesh_obj(name, bm, material, coll)
+    ob.rotation_mode = 'QUATERNION'
+    ob.rotation_quaternion = d.to_track_quat('Z', 'Y')
+    ob.location = (a + b) / 2
+    return ob
+
+
+def monstera_leaf(name, base, yaw, droop, L, material, coll):
+    """A split-leaf monstera leaf: starts at `base` (scene units) and reaches out along `yaw`,
+    bending down by `droop`. Folded a little along the midrib, edges cut into fingers."""
+    d = Vector((math.cos(yaw) * math.cos(droop), -math.sin(droop), math.sin(yaw) * math.cos(droop)))
+    s = Vector((-math.sin(yaw), 0, math.cos(yaw)))
+    W = L * 0.5
+    N = 24
+    slits = {7, 11, 15, 19}  # a few narrow cuts from the edge towards the midrib
+    bm = bmesh.new()
+    rows = []
+    for i in range(N + 1):
+        t = i / N
+        P = Vector(base) + d * (L * t) + Vector((0, -L * 0.35 * t * t, 0))
+        if i in (0, N):
+            rows.append([bm.verts.new(V(*P))])
+            continue
+        # broad and rounded, widest a little before the middle, a blunt point at the tip
+        w = W * (math.sin(math.pi * t) ** 0.55) * (1.15 - 0.3 * t)
+        if i in slits:
+            w *= 0.3
+        row = []
+        for side in (-1, 1):
+            Q = P + s * (side * w) + Vector((0, w * 0.18, 0))
+            row.append(bm.verts.new(V(*Q)))
+        mid = bm.verts.new(V(*P))
+        rows.append([row[0], mid, row[1]])
+    for i in range(N):
+        A, B = rows[i], rows[i + 1]
+        if len(A) == 1:
+            bm.faces.new([A[0], B[1], B[0]])
+            bm.faces.new([A[0], B[2], B[1]])
+        elif len(B) == 1:
+            bm.faces.new([A[0], A[1], B[0]])
+            bm.faces.new([A[1], A[2], B[0]])
+        else:
+            bm.faces.new([A[0], A[1], B[1], B[0]])
+            bm.faces.new([A[1], A[2], B[2], B[1]])
+    ob = mesh_obj(name, bm, material, coll)
+    mod = ob.modifiers.new('solid', 'SOLIDIFY')  # seen from below too
+    mod.thickness = 0.012
+    return ob
+
+
+def build_plant(coll):
+    """A monstera in a terracotta pot, in the corner between the desk, the window and the bed."""
+    px, pz = PLANT['at']
+    r, h = PLANT['pot_r'], PLANT['pot_h']
+    pot = mat('pot_terracotta', '#9a573a', 0.85)
+    soil = mat('soil', '#2a1f18', 1.0)
+    stem = mat('stem', '#3f6233', 0.8)
+    leaves = [mat('leaf', '#2f5a36', 0.8), mat('leaf_light', '#3e7243', 0.75)]
+    cyl('plant_pot', px, FLOOR + h / 2, pz, r, h, pot, coll, r2=r * 0.78, seg=28)
+    cyl('plant_pot_rim', px, FLOOR + h - 40, pz, r + 25, 80, pot, coll, seg=28)
+    cyl('plant_soil', px, FLOOR + h - 30, pz, r - 30, 20, soil, coll, seg=28)
+    rnd = [0.13, 0.71, 0.42, 0.93, 0.27, 0.58, 0.05, 0.84, 0.36, 0.66, 0.19]
+    n = len(rnd)
+    for k in range(n):
+        j = rnd[k]
+        yaw = k * 2 * math.pi / n + (j - 0.5) * 0.5
+        hgt = 900 + 1300 * ((k * 5) % n) / (n - 1)  # tip height above the soil
+        reach = 260 + 360 * (1 - hgt / 2200)
+        tip = (px + math.cos(yaw) * reach, FLOOR + h + hgt, pz + math.sin(yaw) * reach)
+        rod(f'plant_stem{k}', (px + math.cos(yaw) * 60, FLOOR + h - 30, pz + math.sin(yaw) * 60), tip, 24, stem, coll)
+        monstera_leaf(f'plant_leaf{k}', tip, yaw, 0.25 + 0.4 * j, 900 + 380 * j, leaves[k % 2], coll)
+
+
+def build_fridge(coll, glow_coll):
+    """A small glass-front drinks fridge, stocked with White cans. The glass is left out: the
+    site draws everything opaque, so the cans stay visible behind a black door frame."""
+    x0, x1, z0, z1, y0, H = (FRIDGE[k] for k in ('x0', 'x1', 'z0', 'z1', 'y0', 'h'))
+    body = mat('fridge', '#1b1c1f', 0.35)
+    liner = mat('fridge_liner', '#e3e6e8', 0.6)
+    wire = mat('fridge_shelf', '#b9bec2', 0.4)
+    can_m = mat('can_white', '#eceae4', 0.3)
+    band = mat('can_band', '#b3222a', 0.45)
+    T = 70
+    D, W = x1 - x0, z1 - z0
+    cx, cz, cy = (x0 + x1) / 2, (z0 + z1) / 2, y0 + H / 2
+    # the cabinet: top, plinth, two sides and a back
+    box('fridge_top', cx, y0 + H - T / 2, cz, D, T, W, body, coll, bevel=12)
+    box('fridge_plinth', cx, y0 + 90, cz, D, 180, W, body, coll, bevel=8)
+    for zz in (z0 + T / 2, z1 - T / 2):
+        box('fridge_side', cx, cy, zz, D, H, T, body, coll, bevel=12)
+    box('fridge_back', x1 - T / 2, cy, cz, T, H, W, body, coll)
+    for fx in (x0 + 90, x1 - 90):
+        for fz in (z0 + 90, z1 - 90):
+            cyl('fridge_foot', fx, FLOOR + 30, fz, 40, 60, body, coll, seg=10)
+    # white liner inside
+    iy0, iy1 = y0 + 180, y0 + H - T
+    iz0, iz1 = z0 + T, z1 - T
+    box('fridge_liner_back', x1 - T - 8, (iy0 + iy1) / 2, cz, 16, iy1 - iy0, iz1 - iz0, liner, coll)
+    for zz in (iz0 + 8, iz1 - 8):
+        box('fridge_liner_side', (x0 + x1 - T) / 2 + 40, (iy0 + iy1) / 2, zz, D - T - 80, iy1 - iy0, 16, liner, coll)
+    box('fridge_liner_top', (x0 + x1 - T) / 2 + 40, iy1 - 8, cz, D - T - 80, 16, iz1 - iz0, liner, coll)
+    box('fridge_liner_floor', (x0 + x1 - T) / 2 + 40, iy0 + 8, cz, D - T - 80, 16, iz1 - iz0, liner, coll)
+    # the door: a black frame standing just proud of the cabinet, with a bar handle
+    fw = 90
+    fxp = x0 - 25
+    box('fridge_door_t', fxp, iy1 - fw / 2 + T, cz, 50, fw + T, W, body, coll, bevel=10)
+    box('fridge_door_b', fxp, iy0 + fw / 2 - 40, cz, 50, fw + 80, W, body, coll, bevel=10)
+    for zz in (z0 + fw / 2, z1 - fw / 2):
+        box('fridge_door_s', fxp, cy + 50, zz, 50, H - 100, fw, body, coll, bevel=10)
+    box('fridge_handle', x0 - 90, cy + 120, z1 - 150, 40, 700, 40, mat('handle', '#8d9196', 0.3), coll, bevel=12)
+    # three rows of cans on two wire shelves
+    tier = (iy1 - iy0) / 3
+    for t in range(3):
+        sy = iy0 + 16 + t * tier
+        if t > 0:
+            box('fridge_shelf', (x0 + x1 - T) / 2 + 40, sy, cz, D - T - 120, 16, iz1 - iz0 - 20, wire, coll)
+        for row, xx in enumerate((x0 + 330, x0 + 640)):
+            k = 4 if row == 0 else 3
+            for i in range(k):
+                zz = iz0 + (iz1 - iz0) * (i + (0.5 if row == 0 else 1.0)) / 4
+                if zz > iz1 - 110:
+                    continue
+                cyl(f'fridge_can{t}{row}{i}', xx, sy + 200 + 8, zz, 105, 400, can_m, coll, seg=16)
+                cyl(f'fridge_can_band{t}{row}{i}', xx, sy + 200 + 40, zz, 107, 90, band, coll, seg=16)
+    # the light strip under the top, drawn unlit on the site
+    box('fridge_light', x0 + 160, iy1 - 30, cz, 40, 24, iz1 - iz0 - 120, mat('fridge_light', '#eef4ff', emit='#eef4ff', strength=0), glow_coll)
+
+
+def build_clock(coll):
+    """A wall clock on the right wall. The face and ticks are baked; the site draws the hands
+    (World/Personal.ts), set to the time in Bangalore."""
+    cy, cz = CLOCK['at']
+    r = CLOCK['r']
+    rim = mat('clock_rim', '#141416', 0.4)
+    face = mat('clock_face', '#ece7dc', 0.7)
+    cyl('clock_rim', X1 - 40, cy, cz, r, 80, rim, coll, seg=48, axis='X')
+    cyl('clock_face', X1 - 86, cy, cz, r - 45, 12, face, coll, seg=48, axis='X')
+    for k in range(12):
+        a = k * math.pi / 6
+        big = k % 3 == 0
+        rr = r - 45 - (75 if big else 55)
+        box(f'clock_tick{k}', X1 - 96, cy + rr * math.cos(a), cz + rr * math.sin(a), 8, 110 if big else 60, 30 if big else 18, rim, coll, rot_x=a)
+    META['clock'] = {'center': [X1 - 100, cy, cz], 'r': r - 45}
+
+
 def sneaker(name, X, Y, Z, upper_c, sole_c, accent_c, coll, flip=False):
     """A simple low-top sneaker (no branding): sole, rounded upper, toe cap, an accent stripe."""
     L, W = 640, 240
@@ -818,6 +979,10 @@ def preview(out, mode='night', samples=24, view='idle'):
         frm, to = (-2600, 600, 9000), (-4750, -1800, 5000)
     elif view == 'phone':
         frm, to = (0, 1100, 4200), (0, DESK_Y, 1200)
+    elif view == 'fridge':
+        frm, to = (-1500, 1500, 7000), (5200, -800, 2500)
+    elif view == 'plant':
+        frm, to = (-1000, 1200, 7500), (-4800, -1500, 900)
     else:
         frm, to = (0, 1500, 5300), (0, 500, 0)
     cam.location = V(*frm)
@@ -838,6 +1003,8 @@ def preview(out, mode='night', samples=24, view='idle'):
             b = m.node_tree.nodes.get('Principled BSDF')
             if b and m.name in ('led', 'neon'):
                 b.inputs['Emission Strength'].default_value = 8 if mode == 'night' else 1.5
+            if b and m.name == 'fridge_light':
+                b.inputs['Emission Strength'].default_value = 6
     bpy.ops.render.render(write_still=True)
 
 

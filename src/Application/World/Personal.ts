@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import Application from '../Application';
-import { OPEN_TO_INTERNSHIPS, SHOW_NAMEPLATE, SHOW_RESUME_FRAME } from '../config';
+import { OPEN_TO_INTERNSHIPS, SHOW_NAMEPLATE, SHOW_RESUME_FRAME, REDUCED_MOTION } from '../config';
+import { ROOM_DATA } from './roomData';
 
 /**
  * Aayush's personal touches on the desk:
@@ -11,6 +12,8 @@ import { OPEN_TO_INTERNSHIPS, SHOW_NAMEPLATE, SHOW_RESUME_FRAME } from '../confi
  *  - a cold can of White, his energy drink, in place of the coffee mug (click it: pssht)
  *  - an "Open to internships" neon sign that flickers on when you first come up to the desk
  *    (switch it off in src/Application/config.ts)
+ *  - the hands of the wall clock above the mini fridge, set to the time in Bangalore (the
+ *    face is baked into the room; no second hand with reduced motion)
  *  - a warm sunset tint from 5 to 7 pm IST and a "Bangalore night" tint from 7 pm to 6 am
  *    (override with ?time=day / sunset / night, or the older ?night=1 / ?night=0)
  *
@@ -48,6 +51,7 @@ export default class Personal {
         this.addCan(environment);
         if (OPEN_TO_INTERNSHIPS) this.addNeonSign(environment);
         this.addLamp(environment);
+        this.addClockHands();
         this.initTimeOfDay();
     }
 
@@ -362,6 +366,52 @@ export default class Personal {
         this.neon = { lit, glow, state: 'off', t0: 0 };
     }
 
+    clock: { hour: THREE.Object3D; minute: THREE.Object3D; second: THREE.Object3D | null; shown: number } | null = null;
+
+    /** Hands for the wall clock baked into the room (its centre and radius come from the bake). */
+    addClockHands() {
+        const c = (ROOM_DATA.props as any).clock as { center: number[]; r: number } | undefined;
+        if (!c) return;
+        const [x, y, z] = c.center;
+        const r = c.r;
+        // the face looks along -X: a hand turned by `rotation.x` points from 12 o'clock (+Y)
+        // towards 3 o'clock (+Z), clockwise as seen from the room
+        const hand = (length: number, width: number, tail: number, color: number, dx: number) => {
+            const g = new THREE.BoxGeometry(4, length + tail, width);
+            g.translate(0, (length - tail) / 2, 0);
+            const pivot = new THREE.Object3D();
+            pivot.position.set(x - dx, y, z);
+            pivot.add(new THREE.Mesh(g, this.basic({ color })));
+            this.group.add(pivot);
+            return pivot;
+        };
+        const hour = hand(r * 0.52, 26, 40, 0x18181a, 6);
+        const minute = hand(r * 0.8, 16, 50, 0x18181a, 11);
+        const second = REDUCED_MOTION ? null : hand(r * 0.86, 6, 70, 0xb3222a, 16);
+        const cap = new THREE.Mesh(new THREE.CylinderGeometry(26, 26, 8, 20), this.basic({ color: 0x18181a }));
+        cap.rotation.z = Math.PI / 2;
+        cap.position.set(x - 20, y, z);
+        this.group.add(cap);
+        this.clock = { hour, minute, second, shown: -1 };
+        this.stepClock();
+    }
+
+    /** Turns the hands to the time in Bangalore (UTC+5:30), once a second. */
+    stepClock() {
+        const k = this.clock;
+        if (!k) return;
+        const s = Math.floor((Date.now() + 5.5 * 3600e3) / 1000);
+        if (s === k.shown) return;
+        k.shown = s;
+        const sec = s % 60;
+        const min = Math.floor(s / 60) % 60;
+        const hr = Math.floor(s / 3600) % 12;
+        const turn = Math.PI * 2;
+        k.hour.rotation.x = ((hr + min / 60) / 12) * turn;
+        k.minute.rotation.x = ((min + sec / 60) / 60) * turn;
+        if (k.second) k.second.rotation.x = (sec / 60) * turn;
+    }
+
     lastFrame = performance.now();
 
     /** Called every frame by World. */
@@ -369,6 +419,7 @@ export default class Personal {
         const now0 = performance.now();
         this.stepTime(now0 - this.lastFrame);
         this.lastFrame = now0;
+        this.stepClock();
         const n = this.neon;
         if (!n || n.state === 'on') return;
         const cam = (this.application as any).camera;
