@@ -29,13 +29,13 @@ Aayush Agrawal's 3D portfolio: a Three.js bedroom with a CRT computer that runs 
 - Force a state when testing: `?time=day|sunset|night`, `?rain=1|0`, `?live=0` (no live visitors). Without `?time` the look follows the clock in IST.
 - Live visitors (`World/Presence.ts`, switch `LIVE_ROOM`) use a WebSocket to a Worker in a different repo (`aayushagrawall/files`, `src/room.js`). Local copies join only with `?live=1` (add `&liveurl=ws://...` for a local Worker), and automated browsers never do (`navigator.webdriver`), so Playwright can't show it.
 
+Key scene files: `World/BakedRoom.ts` (room, lighting, rain), `World/Toys.ts` (football, cat, bed, phone, neon), `World/Personal.ts` (desk items), `Camera/Camera.ts` + `CameraKeyframes.ts`, `UI/components/LoadingScreen.tsx`, `UI/PhoneLite.ts`, `config.ts` (switches).
+
 ## How AayushOS is wired
 
 - Desktop apps are the `APPLICATIONS` table in `os-app/src/components/os/Desktop.tsx`, and `/os/#...` links are `DEEP_LINKS` below it. Lite's equivalents are `APPS`, `DESKTOP` and `LINKS` in `static/os-lite/os.js`.
 - Terminal, Tetris, Paint, Skills and Recycle Bin exist only in Lite; AayushOS shows them in an iframe (`LegacyApp.tsx`), so fix them in `os.js`.
 - Windows and apps talk by `window.postMessage`: `aos-open` opens an app, `aos-achieve` unlocks an achievement (from the room or an iframe too).
-
-Key scene files: `World/BakedRoom.ts` (room, lighting, rain), `World/Toys.ts` (football, cat, bed, phone, neon), `World/Personal.ts` (desk items), `Camera/Camera.ts` + `CameraKeyframes.ts`, `UI/components/LoadingScreen.tsx`, `UI/PhoneLite.ts`, `config.ts` (switches).
 
 ## Commands
 
