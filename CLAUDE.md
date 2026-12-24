@@ -26,6 +26,14 @@ Aayush Agrawal's 3D portfolio: a Three.js bedroom with a CRT computer that runs 
 - Assets are listed in `sources.ts` and loaded by `Utils/Resources.ts`; `World` builds once they are ready.
 - The 3D side and the React overlay UI (`UI/`, loading screen, etc.) talk through `UI/EventBus.ts` (DOM `CustomEvent`s, e.g. `loadingScreenDone`).
 - Debugging: `#debug` turns on the lil-gui panel (`Utils/Debug.ts`), `?debug` shows the FPS meter, `?next=1` turns on the `NEXT_FOR_EVERYONE` features.
+- Force a state when testing: `?time=day|sunset|night`, `?rain=1|0`, `?live=0` (no live visitors). Without `?time` the look follows the clock in IST.
+- Live visitors (`World/Presence.ts`, switch `LIVE_ROOM`) use a WebSocket to a Worker in a different repo (`aayushagrawall/files`, `src/room.js`). Local copies join only with `?live=1` (add `&liveurl=ws://...` for a local Worker), and automated browsers never do (`navigator.webdriver`), so Playwright can't show it.
+
+## How AayushOS is wired
+
+- Desktop apps are the `APPLICATIONS` table in `os-app/src/components/os/Desktop.tsx`, and `/os/#...` links are `DEEP_LINKS` below it. Lite's equivalents are `APPS`, `DESKTOP` and `LINKS` in `static/os-lite/os.js`.
+- Terminal, Tetris, Paint, Skills and Recycle Bin exist only in Lite; AayushOS shows them in an iframe (`LegacyApp.tsx`), so fix them in `os.js`.
+- Windows and apps talk by `window.postMessage`: `aos-open` opens an app, `aos-achieve` unlocks an achievement (from the room or an iframe too).
 
 Key scene files: `World/BakedRoom.ts` (room, lighting, rain), `World/Toys.ts` (football, cat, bed, phone, neon), `World/Personal.ts` (desk items), `Camera/Camera.ts` + `CameraKeyframes.ts`, `UI/components/LoadingScreen.tsx`, `UI/PhoneLite.ts`, `config.ts` (switches).
 
@@ -33,7 +41,7 @@ Key scene files: `World/BakedRoom.ts` (room, lighting, rain), `World/Toys.ts` (f
 
 ```bash
 npm ci && npm run os:install   # first time
-npm run dev                    # 3D scene dev server
+npm run dev                    # 3D scene dev server (/os/ is a 404 here, so the monitor needs ?dev, below)
 npm run build                  # everything into public/ (resume PDF, scene, OS, prerender)
 npm run build:scene            # scene only (fast); then: rm -rf public/os && cp -r os-app/build public/os
 cd os-app && npm start         # AayushOS alone (port 3000); open the scene with ?dev to show it on the monitor
@@ -41,7 +49,7 @@ cd os-app && npm start         # AayushOS alone (port 3000); open the scene with
 
 `npm run build` needs Playwright for the resume PDF and the prerender; without it both are skipped with only a warning, and the build still exits 0. Install it with `npm i --no-save playwright@1.63.0 && npx playwright install chromium` (the version the deploy workflow pins). Claude Code cloud sessions already have that version and Chromium, so skip the install there. To check a build: `cd public && python3 -m http.server 8080`.
 
-There is no test suite. Verify changes by building and loading the page (desktop and a phone-sized viewport), and check the browser console for errors. TypeScript errors fail the AayushOS build, and so the deploy, so always run it before pushing. ESLint warnings fail it only when `CI=true`; the deploy workflow runs `CI=false npm run build`.
+There is no test suite. Verify changes by building and loading the page (desktop and a phone-sized viewport), and check the browser console for errors. TypeScript errors fail both the scene and AayushOS builds, and so the deploy, so always run `npm run build` before pushing. ESLint warnings fail it only when `CI=true`; the deploy workflow runs `CI=false npm run build`.
 
 ## Deploying
 
@@ -56,7 +64,7 @@ There is no test suite. Verify changes by building and loading the page (desktop
 
 - **Keep the credits.** The scene is based on Henry Heffernan's MIT code and AayushOS on his inner site, used with permission. Don't remove `LICENSE.md`, `NOTICE.md` or the credits in the README and the Credits app.
 - **No brand artwork or copyrighted designs.** The energy drink and the desk assistant are called "White"; the earbuds case, sneakers and posters are generic. No Microsoft or Adobe fonts (only the open-licence fonts listed in the README).
-- **Keep content in step.** The resume lives in `static/resume/index.html`; skills are in `DEVICES` in `static/os-lite/os.js`; Showcase pages exist in both `os-app/src/components/showcase/` and the top of `static/os-lite/os.js`. Change both.
+- **Keep content in step.** The resume lives in `static/resume/index.html`; skills are in `DEVICES` in `static/os-lite/os.js`; Showcase pages exist in both `os-app/src/components/showcase/` and the top of `static/os-lite/os.js`, and achievements in both `os-app/src/components/achievements/list.ts` and `ACH` in `os.js`. Change both.
 - **Changelog.** User-visible changes get a line at the top of `os-app/src/components/applications/WhatsNew.tsx`, in plain language.
 - **Bump cache versions** in `static/os-lite/index.html` (`os.css?v=`, `os.js?v=`) when those files change.
 - **Commits are Aayush's alone.** Author and committer are `Aayush Agrawal <mail@silkware.com.np>`: before the first commit in a session run `git config user.name "Aayush Agrawal"` and `git config user.email "mail@silkware.com.np"`. No `Co-Authored-By`, `Claude-Session`, "Generated with Claude Code" or any other AI attribution in commit messages, pull request text or code comments (`.claude/settings.json` turns the automatic lines off).
