@@ -1,3 +1,5 @@
+import { ROOM_MODELS } from './World/rooms';
+
 const allSources: Resource[] = [
     {
         name: 'computerSetupModel',
@@ -84,12 +86,12 @@ const allSources: Resource[] = [
 // The room, modelled and light-baked in Blender (scripts/room-blender/): the room, its glowing
 // parts, and the props that move (props.glb), all on one atlas.
 const roomSources: Resource[] = [
-    { name: 'roomModel', type: 'gltfModel', path: 'models/Room/room.glb' },
-    { name: 'roomGlowModel', type: 'gltfModel', path: 'models/Room/glow.glb' },
-    { name: 'roomPropsModel', type: 'gltfModel', path: 'models/Room/props.glb' },
-    { name: 'roomAlbedo', type: 'texture', path: 'models/Room/albedo.webp' },
-    { name: 'roomLightNight', type: 'texture', path: 'models/Room/light-night.webp' },
-    { name: 'roomLightDay', type: 'texture', path: 'models/Room/light-day.webp' },
+    { name: 'roomModel', type: 'gltfModel', path: ROOM_MODELS + 'room.glb' },
+    { name: 'roomGlowModel', type: 'gltfModel', path: ROOM_MODELS + 'glow.glb' },
+    { name: 'roomPropsModel', type: 'gltfModel', path: ROOM_MODELS + 'props.glb' },
+    { name: 'roomAlbedo', type: 'texture', path: ROOM_MODELS + 'albedo.webp' },
+    { name: 'roomLightNight', type: 'texture', path: ROOM_MODELS + 'light-night.webp' },
+    { name: 'roomLightDay', type: 'texture', path: ROOM_MODELS + 'light-day.webp' },
 ];
 
 const sources: Resource[] = [...allSources, ...roomSources];

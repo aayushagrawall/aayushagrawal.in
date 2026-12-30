@@ -4,8 +4,12 @@
  * you were.
  */
 let box: HTMLDivElement | null = null;
+let lite: HTMLIFrameElement | null = null;
+let stay = false; // opened from something on the desk: going back leaves the camera there
 
-export function openPhoneLite() {
+/** `link`: a page to open in it, as in /os-lite/#projects/tools. */
+export function openPhoneLite(link?: string) {
+    stay = !!link;
     if (!box) {
         box = document.createElement('div');
         box.id = 'phone-lite';
@@ -24,9 +28,13 @@ export function openPhoneLite() {
         bar.appendChild(back);
         bar.appendChild(label);
         const frame = document.createElement('iframe');
-        frame.src = 'os-lite/';
+        frame.src = 'os-lite/' + (link ? '#' + link : '');
+        lite = frame;
         frame.title = 'AayushOS Lite';
         frame.style.cssText = 'position:absolute;left:0;right:0;bottom:0;top:calc(46px + env(safe-area-inset-top));width:100%;height:calc(100% - 46px - env(safe-area-inset-top));border:0';
+        back.onmousedown = (e) => {
+            if (stay) (e as any).aosClickable = true; // read by Camera
+        };
         back.onclick = () => {
             box!.style.display = 'none';
             document.body.style.touchAction = 'none'; // the room handles drags itself again
@@ -34,6 +42,11 @@ export function openPhoneLite() {
         box.appendChild(bar);
         box.appendChild(frame);
         document.body.appendChild(box);
+    } else if (link && lite && lite.contentWindow) {
+        // already loaded: Lite follows its own address (cleared quietly first, so asking for the same
+        // page twice opens it twice)
+        lite.contentWindow.history.replaceState(null, '', '#');
+        lite.contentWindow.location.hash = link;
     }
     box.style.display = 'block';
     // the room turns the browser's own touch scrolling off; Lite needs it back to scroll its pages

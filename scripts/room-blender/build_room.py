@@ -1095,7 +1095,7 @@ def prepare_room():
     return room, props
 
 
-def bake_into(room, image, kind, samples):
+def bake_into(room, image, kind, samples, margin=8):
     """room: the room mesh and the props, baked together into one image."""
     mats = {m for o in room for m in o.data.materials}
     for m in mats:
@@ -1106,13 +1106,13 @@ def bake_into(room, image, kind, samples):
         nt.nodes.active = n
     sc = bpy.context.scene
     sc.cycles.samples = samples
-    sc.render.bake.margin = 8
+    sc.render.bake.margin = margin
     sc.render.bake.use_clear = True
     select_only(room, room[0])
     if kind == 'albedo':
-        bpy.ops.object.bake(type='DIFFUSE', pass_filter={'COLOR'}, margin=8)
+        bpy.ops.object.bake(type='DIFFUSE', pass_filter={'COLOR'}, margin=margin)
     else:
-        bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, margin=8)
+        bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, margin=margin)
 
 
 def to_srgb8(arr):

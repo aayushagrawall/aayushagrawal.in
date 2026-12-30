@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import Application from '../Application';
 import BakedRoom from './BakedRoom';
-import { ROOM_DATA } from './roomData';
-import { REDUCED_MOTION, NEXT } from '../config';
+import { ROOM_DATA } from './rooms';
+import { REDUCED_MOTION, NEXT, PHONE } from '../config';
 import UIEventBus from '../UI/EventBus';
+import { openPhoneLite } from '../UI/PhoneLite';
 
 /**
  * Things to play with in the room:
@@ -17,6 +18,7 @@ import UIEventBus from '../UI/EventBus';
  *  - the phone on the desk: lights up now and then with a notification; click it to open
  *    the link (GitHub, LinkedIn, Instagram)
  *  - the earbuds case: click it to flip the lid open
+ *  - the polaroids over the monitor (the builder's room): each opens what it's a photo of
  *  - the window (preview, ?next=1): click it to make it rain, on the glass and in your ears;
  *    it also rains by itself when it's really raining in Bangalore
  * Sounds are synthesised with Web Audio (no extra files) and go through the scene's audio
@@ -38,6 +40,7 @@ const BOXES: number[][] = [
     [-3645, -3555, -1265, 1665], // desk legs and side bars
     [2555, 2645, -1265, 1665],
     [3880, 5800, BACK, -1780], // shoe boxes
+    ...(ROOM_DATA.blocks || []),
 ];
 const CIRCLES: number[][] = [
     [-2700, -1900, 380], // plant
@@ -57,6 +60,15 @@ const NOTIFS: Notif[] = [
     { app: 'White', text: 'Energy low. Time to refuel ⚡', color: '#8a8a8a' },
 ];
 const SOCIALS = NOTIFS.filter((n) => n.url);
+
+// the polaroids on the string, left to right: a page of the Showcase on the monitor (`link` is
+// the same page in Lite, for phones), or a site in a new tab
+const POLAROIDS: { name: string; route?: string; link?: string; url?: string }[] = [
+    { name: 'imgurr.me', route: '/projects/software', link: 'projects/software' },
+    { name: 'first bot', route: '/projects/tools', link: 'projects/tools' },
+    { name: "utsav '25", route: '/experience', link: 'experience' },
+    { name: '3am commits', url: 'https://github.com/aayushagrawall' },
+];
 
 const v3 = (a: readonly number[]) => new THREE.Vector3(a[0], a[1], a[2]);
 
@@ -241,6 +253,7 @@ export default class Toys {
         this.addCat();
         this.addPhone();
         this.addCase();
+        this.addPolaroids();
         this.addNeon();
         if (NEXT) this.addRain(); // before the bed: the bed's click box is big
         this.addBed();
@@ -899,6 +912,35 @@ export default class Toys {
         if (l.target === 0 && l.angle === 0 && before < -0.05) this.sfx.click(0.6, 1600); // snap shut
         l.mesh.quaternion.setFromAxisAngle(l.axis, l.angle);
         l.mesh.position.copy(l.base).sub(l.hinge).applyQuaternion(l.mesh.quaternion).add(l.hinge);
+    }
+
+    // ------------------------------------------------------------ the polaroids (the builder's room)
+    addPolaroids() {
+        (ROOM_DATA.polaroids || []).forEach((at, i) => {
+            const p = POLAROIDS[i];
+            if (!p) return;
+            // the photos are part of the room's mesh: an unseen sheet just in front takes the click
+            const sheet = new THREE.Mesh(new THREE.PlaneGeometry(at.size[0], at.size[1]), new THREE.MeshBasicMaterial());
+            sheet.position.set(at.center[0], at.center[1], at.center[2] + 20);
+            sheet.rotation.z = at.tilt;
+            sheet.visible = false;
+            this.scene.add(sheet);
+            sheet.updateMatrixWorld(true);
+            this.targets.push({
+                desk: true,
+                meshes: [sheet],
+                click: () => {
+                    this.sfx.click(0.45, 2000);
+                    this.count('3d/polaroid', 'Polaroid: ' + p.name);
+                    if (p.url) window.open(p.url, '_blank', 'noopener');
+                    else if (PHONE) openPhoneLite(p.link);
+                    else {
+                        this.toScreen({ type: 'aos-activity' }); // wakes the screensaver
+                        this.toScreen({ type: 'aos-open', app: 'showcase', route: p.route });
+                    }
+                },
+            });
+        });
     }
 
     // ------------------------------------------------------------ the neon sign
