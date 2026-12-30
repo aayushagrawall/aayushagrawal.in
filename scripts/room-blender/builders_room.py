@@ -944,6 +944,9 @@ def split_hidden(obs, occl):
         spots = [mid]
         if p.area > 0.004:
             spots += [q.lerp(mid, 0.06) for q in pts] + [q.lerp(mid, 0.5) for q in pts]
+            # right at the edges too: of the slab's top only a rim shows round the floor
+            rim = pts + [(q + r) / 2 for q, r in zip(pts, pts[1:] + pts[:1])]
+            spots += [q.lerp(mid, 0.004) for q in rim]
         faces = ((cam - np.array(mid)) @ np.array(n)) > 0
         if o.name.startswith('rw_'):
             faces &= inside
