@@ -2,8 +2,8 @@ import * as THREE from 'three';
 import Application from '../Application';
 import BakedModel from '../Utils/BakedModel';
 import Resources from '../Utils/Resources';
-import { ROOM_DATA } from './roomData';
-import { REDUCED_MOTION } from '../config';
+import { ROOM_DATA, ROOM_WINDOWS } from './rooms';
+import { NEW_ROOM, REDUCED_MOTION } from '../config';
 
 /**
  * The streetwear bedroom around the CRT, modelled and light-baked in Blender
@@ -32,6 +32,14 @@ const BACKGROUND: { [k in Time]: THREE.Color } = {
     night: new THREE.Color('#181a29'),
 };
 const SLEEP_TINT = new THREE.Color(0.13, 0.14, 0.22); // lights out: only a little moonlight
+// the builder's room: glowing things that aren't red, by the first part of their name
+const GLOW_COLORS: { [name: string]: number[] } = {
+    cool: [0.36, 0.84, 1], // the PC's fans
+    eyes: [0.5, 0.94, 1], // the robot
+    warm: [1, 0.42, 0.2], // the soldering station's display
+    ...(NEW_ROOM ? { neon: [1, 0.3, 0.27] } : {}), // real tubes, so a little brighter
+};
+const RIGHT_WALL = 6200;
 const SLEEP_BG = new THREE.Color('#050509');
 
 // rain on the window: beads that cling to the glass and drops running down it, leaving a trail.
@@ -119,10 +127,11 @@ export default class BakedRoom {
     sleepTarget = 0;
     neonMul = 1; // the neon sign's brightness (Toys flickers it)
     // the night bake is moody; on screen it's lifted so the room looks lively at first sight
-    nightGain = 2.8;
+    nightGain = NEW_ROOM ? 2.4 : 2.8;
     nightLift = new THREE.Color(0.1, 0.095, 0.13);
     rain = { value: 0 }; // rain on the window, eased (Toys turns it on and off)
     rainTarget = 0;
+    rightWall?: THREE.Object3D; // what hangs on the right wall (the builder's room)
 
     constructor() {
         this.application = new Application();
@@ -149,6 +158,7 @@ export default class BakedRoom {
             if (child instanceof THREE.Mesh) {
                 this.prepare(child);
                 child.material = this.material;
+                if (child.name === 'right_wall') this.rightWall = child;
             }
         });
         this.scene.add(this.model);
@@ -252,7 +262,7 @@ export default class BakedRoom {
     addGlow(group: THREE.Group) {
         const loader = new THREE.TextureLoader();
         for (const t of ['day', 'sunset', 'night'] as Time[]) {
-            const tex = loader.load(`textures/room/window-${t}.webp`);
+            const tex = loader.load(`${ROOM_WINDOWS}window-${t}.webp`);
             tex.encoding = THREE.sRGBEncoding;
             this.windowTex[t] = tex;
         }
@@ -299,7 +309,7 @@ export default class BakedRoom {
                 };
                 m.customProgramCacheKey = () => 'baked-room-window';
             } else {
-                // LED strips and the neon sign: red light
+                // LED strips and the neon sign: red light (paintGlow has the builder's room's other colours)
                 m = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff3030') });
             }
             this.glow[child.uuid] = { m, name, phase: i++ * 1.7 };
@@ -349,7 +359,9 @@ export default class BakedRoom {
                 k *= 1 - 0.92 * s;
                 if (!REDUCED_MOTION) k *= 0.86 + 0.14 * Math.sin(t * 0.9 + phase);
             }
-            m.color.setRGB(0.25 + 0.75 * k, 0.04 + 0.15 * k, 0.04 + 0.15 * k);
+            const c = GLOW_COLORS[name.split('_')[0]];
+            if (c) m.color.setRGB(c[0], c[1], c[2]).multiplyScalar(0.2 + 0.8 * k);
+            else m.color.setRGB(0.25 + 0.75 * k, 0.04 + 0.15 * k, 0.04 + 0.15 * k);
         });
     }
 
@@ -407,5 +419,17 @@ export default class BakedRoom {
         this.rain.value += (this.rainTarget - this.rain.value) * Math.min(1, dt * 0.8);
         if (Math.abs(this.sleep - this.sleepTarget) < 0.001) this.sleep = this.sleepTarget;
         this.compose(t);
+        this.hideRightWall();
+    }
+
+    /**
+     * The walls are single faces, so looking in from behind one it isn't there. What hangs on the
+     * right wall is solid and would float in the way: it goes when the camera is beyond that wall.
+     * (Layer 1 is neither drawn nor hit by a pointer.)
+     */
+    hideRightWall() {
+        const cam = (this.application as any).camera;
+        if (!this.rightWall || !cam || !cam.instance) return;
+        this.rightWall.layers.set(cam.instance.position.x > RIGHT_WALL ? 1 : 0);
     }
 }

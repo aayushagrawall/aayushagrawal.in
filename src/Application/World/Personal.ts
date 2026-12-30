@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import Application from '../Application';
 import { OPEN_TO_INTERNSHIPS, SHOW_NAMEPLATE, SHOW_RESUME_FRAME, REDUCED_MOTION } from '../config';
-import { ROOM_DATA } from './roomData';
+import { ROOM_DATA } from './rooms';
 
 /**
  * Aayush's personal touches on the desk:
