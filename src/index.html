@@ -16,11 +16,12 @@
         return (q || sessionStorage.getItem('aayushos-room')) === 'new';
       } catch (e) { return /[?&]room=new(&|$)/.test(location.search); }
     })();
+    if (window.__aosNewRoom) document.documentElement.className += ' room-new'; // the start screen's picture, below
     (function () {
       // phones: the choice screen's picture of the room, early (it's the biggest thing they see first)
       if (window.matchMedia && matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 768) {
         var pl = document.createElement('link');
-        pl.rel = 'preload'; pl.as = 'image'; pl.href = 'images/room-phone.webp';
+        pl.rel = 'preload'; pl.as = 'image'; pl.href = window.__aosNewRoom ? 'images/room-new-phone.webp' : 'images/room-phone.webp';
         document.head.appendChild(pl);
         return;
       }
@@ -201,7 +202,9 @@
   </div>
   <!-- Phones: the room at night, then the choices. A recruiter's way to the resume is one tap from here. -->
   <style>
-    #phone-gate-room { position: fixed; inset: 0; z-index: 100000; flex-direction: column; justify-content: space-between; color: #fff; background: #1d1f2f url(images/room-phone.webp) no-repeat center 36% / cover; }
+    :root { --room-phone: url(images/room-phone.webp); }
+    .room-new { --room-phone: url(images/room-new-phone.webp); } /* ?room=new */
+    #phone-gate-room { position: fixed; inset: 0; z-index: 100000; flex-direction: column; justify-content: space-between; color: #fff; background: #1d1f2f var(--room-phone) no-repeat center 36% / cover; }
     #phone-gate-room, #phone-gate-room * { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; box-sizing: border-box; }
     #phone-gate-room ::selection { background: #d92626; color: #fff; }
     #phone-gate-room a:focus-visible, #phone-gate-room button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
@@ -226,7 +229,7 @@
        The picture is then narrower than the screen, so it sits in its own layer with soft sides. */
     @media (max-height: 740px) {
       #phone-gate-room { background-image: none; }
-      #phone-gate-room::before { content: ''; position: absolute; top: -28px; left: 50%; height: 100%; aspect-ratio: 860 / 1864; transform: translateX(-50%); background: url(images/room-phone.webp) no-repeat center / 100% 100%; -webkit-mask-image: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent); mask-image: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent); }
+      #phone-gate-room::before { content: ''; position: absolute; top: -28px; left: 50%; height: 100%; aspect-ratio: 860 / 1864; transform: translateX(-50%); background: var(--room-phone) no-repeat center / 100% 100%; -webkit-mask-image: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent); mask-image: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent); }
       #phone-gate-room .top { padding-top: 22px; }
       #phone-gate-room h1 { font-size: 26px; }
       #phone-gate-room .bottom { padding-top: 40px; }

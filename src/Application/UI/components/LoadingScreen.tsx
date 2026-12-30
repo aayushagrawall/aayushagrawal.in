@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import eventBus from '../EventBus';
-import { OPEN_TO_INTERNSHIPS, PHONE, TOUCH } from '../../config';
+import { NEW_ROOM, OPEN_TO_INTERNSHIPS, PHONE, TOUCH } from '../../config';
 
 type LoadingProps = {};
 
@@ -497,7 +497,7 @@ const styles: StyleSheetCSS = {
         width: '100%',
         height: '100%',
         backgroundColor: '#000',
-        backgroundImage: 'linear-gradient(rgba(0,0,0,0.25), rgba(0,0,0,0.5)), url(images/room-blur.webp)',
+        backgroundImage: `linear-gradient(rgba(0,0,0,0.25), rgba(0,0,0,0.5)), url(images/${NEW_ROOM ? 'room-new-blur' : 'room-blur'}.webp)`,
         backgroundSize: 'cover',
         backgroundPosition: 'center',
         transition: 'opacity 0.8s ease-out',
