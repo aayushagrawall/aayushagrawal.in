@@ -7,27 +7,17 @@
   <script>
     // Start the big 3D downloads while the JavaScript bundle is still loading.
     // Desktops only: phones see the 2D gate and shouldn't spend data on these.
-    // the builder's room, in preview: ?room=new (kept for the visit; ?room=old goes back).
-    // src/Application/config.ts reads this, so the preloads below and the app agree.
-    window.__aosNewRoom = (function () {
-      try {
-        var q = new URLSearchParams(location.search).get('room');
-        if (q === 'new' || q === 'old') sessionStorage.setItem('aayushos-room', q);
-        return (q || sessionStorage.getItem('aayushos-room')) === 'new';
-      } catch (e) { return /[?&]room=new(&|$)/.test(location.search); }
-    })();
-    if (window.__aosNewRoom) document.documentElement.className += ' room-new'; // the start screen's picture, below
     (function () {
       // phones: the choice screen's picture of the room, early (it's the biggest thing they see first)
       if (window.matchMedia && matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 768) {
         var pl = document.createElement('link');
-        pl.rel = 'preload'; pl.as = 'image'; pl.href = window.__aosNewRoom ? 'images/room-new-phone.webp' : 'images/room-phone.webp';
+        pl.rel = 'preload'; pl.as = 'image'; pl.href = 'images/room-phone.webp';
         document.head.appendChild(pl);
         return;
       }
       if (!(window.matchMedia && matchMedia('(pointer: fine)').matches)) return;
       // the room's bake (scripts/room-blender/)
-      var room = window.__aosNewRoom ? 'models/BuildersRoom/' : 'models/Room/';
+      var room = 'models/BuildersRoom/';
       [['models/Computer/baked_computer.webp', 'image'], ['models/Computer/computer_setup.glb', 'fetch'],
        [room + 'albedo.webp', 'image'], [room + 'light-night.webp', 'image'], [room + 'light-day.webp', 'image'],
        [room + 'room.glb', 'fetch'], [room + 'glow.glb', 'fetch'], [room + 'props.glb', 'fetch']].forEach(function (f) {
@@ -118,7 +108,7 @@
   <meta property="og:image" content="https://aayushagrawal.in/images/og-room.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Aayush Agrawal's 3D bedroom portfolio at night: a retro computer on the desk, a STAY UP neon sign, sneakers and a cat on the bed">
+  <meta property="og:image:alt" content="Aayush Agrawal's 3D bedroom portfolio at night: a retro computer on the desk, a STAY UP neon sign, a pegboard of tools, a whiteboard and a cat on the bed">
   <meta property="og:locale" content="en_IN">
 
   <!-- Twitter -->
@@ -202,9 +192,7 @@
   </div>
   <!-- Phones: the room at night, then the choices. A recruiter's way to the resume is one tap from here. -->
   <style>
-    :root { --room-phone: url(images/room-phone.webp); }
-    .room-new { --room-phone: url(images/room-new-phone.webp); } /* ?room=new */
-    #phone-gate-room { position: fixed; inset: 0; z-index: 100000; flex-direction: column; justify-content: space-between; color: #fff; background: #1d1f2f var(--room-phone) no-repeat center 36% / cover; }
+    #phone-gate-room { position: fixed; inset: 0; z-index: 100000; flex-direction: column; justify-content: space-between; color: #fff; background: #1d1f2f url(images/room-phone.webp) no-repeat center 36% / cover; }
     #phone-gate-room, #phone-gate-room * { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; box-sizing: border-box; }
     #phone-gate-room ::selection { background: #d92626; color: #fff; }
     #phone-gate-room a:focus-visible, #phone-gate-room button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
@@ -229,7 +217,7 @@
        The picture is then narrower than the screen, so it sits in its own layer with soft sides. */
     @media (max-height: 740px) {
       #phone-gate-room { background-image: none; }
-      #phone-gate-room::before { content: ''; position: absolute; top: -28px; left: 50%; height: 100%; aspect-ratio: 860 / 1864; transform: translateX(-50%); background: var(--room-phone) no-repeat center / 100% 100%; -webkit-mask-image: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent); mask-image: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent); }
+      #phone-gate-room::before { content: ''; position: absolute; top: -28px; left: 50%; height: 100%; aspect-ratio: 860 / 1864; transform: translateX(-50%); background: url(images/room-phone.webp) no-repeat center / 100% 100%; -webkit-mask-image: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent); mask-image: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent); }
       #phone-gate-room .top { padding-top: 22px; }
       #phone-gate-room h1 { font-size: 26px; }
       #phone-gate-room .bottom { padding-top: 40px; }

@@ -1,6 +1,6 @@
 # The builder's room: design
 
-Status: direction chosen (30 Dec 2026), design waiting for Aayush's approval. Nothing is built yet.
+Status: built as a preview on 30 Dec 2026, and made the site's only room on 31 Dec 2026 after Aayush tried it. "Today's room" below is the one it replaced.
 
 ![Draft of the whole room at night](builders-room-draft-night.webp)
 ![Draft of the desk at night](builders-room-draft-desk.webp)

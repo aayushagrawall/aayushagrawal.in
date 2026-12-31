@@ -1,4 +1,5 @@
-"""The streetwear bedroom around the CRT, modelled in Blender (bpy) and baked.
+"""The first streetwear bedroom around the CRT, modelled in Blender (bpy) and baked. The site now
+shows the room builders_room.py makes out of this one, so a change here can change that too.
 
   python3 scripts/room-blender/build_room.py preview OUT.png [night|day]   quick Cycles render
   python3 scripts/room-blender/build_room.py bake OUTDIR [size]            bake + export
