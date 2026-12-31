@@ -27,11 +27,6 @@ export const NEXT: boolean = (() => {
     }
 })();
 
-// The builder's room (docs/specs/2026-12-30-builders-room-design.md), in preview: on only with
-// ?room=new, kept for the visit (?room=old goes back). src/index.html works it out, because it
-// also preloads the right room's files.
-export const NEW_ROOM: boolean = !!(window as any).__aosNewRoom;
-
 // The system's "reduce motion" setting: the room's idle animations (LED strips breathing, curtains
 // swaying, the CRT's flicker, floating Zzz, the cat breathing, the phone shivering) stay still.
 export const REDUCED_MOTION: boolean = (() => {

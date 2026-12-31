@@ -166,7 +166,7 @@ try {
                 src: '/images/about-room.webp',
                 width: 1200,
                 height: 900,
-                alt: "Aayush Agrawal's 3D portfolio: a bedroom at night with a retro CRT computer on the desk, a STAY UP neon sign, a sneaker shelf and a cat asleep on the bed",
+                alt: "Aayush Agrawal's 3D portfolio: a bedroom at night with a retro CRT computer on the desk, a STAY UP neon sign, a pegboard and workbench, a whiteboard and a cat asleep on the bed",
                 caption: 'My portfolio is this room. The computer on the desk runs AayushOS.',
             },
         },

@@ -1,4 +1,4 @@
-"""The builder's room (docs/specs/2026-12-30-builders-room-design.md): today's room from
+"""The room on the site (docs/specs/2026-12-30-builders-room-design.md): the first bedroom from
 build_room.py with its fabric, surfaces, light and right wall rebuilt, and signs of work added.
 
   python3 scripts/room-blender/builders_room.py preview OUT.png [night|day] [samples] [idle|right|desk|wall|bed]

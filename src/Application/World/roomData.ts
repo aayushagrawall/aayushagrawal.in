@@ -1,8 +1,8 @@
 // Written by scripts/room-blender/install.sh from the bake's room.json. Don't edit by hand.
 export const ROOM_DATA = {
     "lightMapIntensity": {
-        "night": 20.007,
-        "day": 17.514
+        "night": 9.6098,
+        "day": 10.7605
     },
     "props": {
         "clock": {
@@ -78,5 +78,69 @@ export const ROOM_DATA = {
             6400
         ],
         "r": 330
-    }
+    },
+    "polaroids": [
+        {
+            "center": [
+                -1035.0,
+                2052.6,
+                -2562.0
+            ],
+            "size": [
+                500,
+                600
+            ],
+            "tilt": 0.05
+        },
+        {
+            "center": [
+                -382.0,
+                1986.9,
+                -2562.0
+            ],
+            "size": [
+                500,
+                600
+            ],
+            "tilt": -0.04
+        },
+        {
+            "center": [
+                339.0,
+                1992.6,
+                -2562.0
+            ],
+            "size": [
+                500,
+                600
+            ],
+            "tilt": 0.03
+        },
+        {
+            "center": [
+                982.0,
+                2068.4,
+                -2562.0
+            ],
+            "size": [
+                500,
+                600
+            ],
+            "tilt": -0.06
+        }
+    ],
+    "blocks": [
+        [
+            5400,
+            6200.0,
+            -1150,
+            1450
+        ],
+        [
+            1700,
+            2220,
+            -775,
+            475
+        ]
+    ]
 };

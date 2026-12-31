@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import Application from '../Application';
 import BakedRoom from './BakedRoom';
-import { ROOM_DATA } from './rooms';
+import { ROOM_DATA } from './roomData';
 import { REDUCED_MOTION, NEXT, PHONE } from '../config';
 import UIEventBus from '../UI/EventBus';
 import { openPhoneLite } from '../UI/PhoneLite';
@@ -18,7 +18,7 @@ import { openPhoneLite } from '../UI/PhoneLite';
  *  - the phone on the desk: lights up now and then with a notification; click it to open
  *    the link (GitHub, LinkedIn, Instagram)
  *  - the earbuds case: click it to flip the lid open
- *  - the polaroids over the monitor (the builder's room): each opens what it's a photo of
+ *  - the polaroids over the monitor: each opens what it's a photo of
  *  - the window (preview, ?next=1): click it to make it rain, on the glass and in your ears;
  *    it also rains by itself when it's really raining in Bangalore
  * Sounds are synthesised with Web Audio (no extra files) and go through the scene's audio
@@ -40,7 +40,7 @@ const BOXES: number[][] = [
     [-3645, -3555, -1265, 1665], // desk legs and side bars
     [2555, 2645, -1265, 1665],
     [3880, 5800, BACK, -1780], // shoe boxes
-    ...(ROOM_DATA.blocks || []),
+    ...ROOM_DATA.blocks,
 ];
 const CIRCLES: number[][] = [
     [-2700, -1900, 380], // plant
@@ -914,9 +914,9 @@ export default class Toys {
         l.mesh.position.copy(l.base).sub(l.hinge).applyQuaternion(l.mesh.quaternion).add(l.hinge);
     }
 
-    // ------------------------------------------------------------ the polaroids (the builder's room)
+    // ------------------------------------------------------------ the polaroids
     addPolaroids() {
-        (ROOM_DATA.polaroids || []).forEach((at, i) => {
+        ROOM_DATA.polaroids.forEach((at, i) => {
             const p = POLAROIDS[i];
             if (!p) return;
             // the photos are part of the room's mesh: an unseen sheet just in front takes the click

@@ -1,7 +1,7 @@
 """Textures for the bedroom around the desk (World/Room.ts): a darker, moodier college room.
 
   python3 scripts/room-textures.py FONT_DIR scripts/room-blender/textures
-  (then move window-*.webp to static/textures/room: the site shows those)
+  (the window pictures the site shows come from room-blender/builders_textures.py)
   python3 scripts/room-textures.py FONT_DIR OUT rug deck     only the named textures
 
 FONT_DIR holds caveat-700.ttf (Caveat), grotesk-700/400.ttf (Space Grotesk), bebas.ttf

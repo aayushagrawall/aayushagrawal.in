@@ -25,7 +25,7 @@ Aayush Agrawal's 3D portfolio: a Three.js bedroom with a CRT computer that runs 
 - `Application` is a singleton: every subsystem calls `new Application()` and gets the same instance, which is how `World`, `Camera`, `Resources` and others reach each other. It holds three scenes: `scene` (WebGL), `cssScene` (the CSS3D monitor iframe) and `overlayScene`.
 - Assets are listed in `sources.ts` and loaded by `Utils/Resources.ts`; `World` builds once they are ready.
 - The 3D side and the React overlay UI (`UI/`, loading screen, etc.) talk through `UI/EventBus.ts` (DOM `CustomEvent`s, e.g. `loadingScreenDone`).
-- Debugging: `#debug` turns on the lil-gui panel (`Utils/Debug.ts`), `?debug` shows the FPS meter, `?next=1` turns on the `NEXT_FOR_EVERYONE` features. `?room=new` shows the builder's room, a preview of the remodel (`World/rooms.ts` picks the room; today's room stays the default until Aayush says so).
+- Debugging: `#debug` turns on the lil-gui panel (`Utils/Debug.ts`), `?debug` shows the FPS meter, `?next=1` turns on the `NEXT_FOR_EVERYONE` features.
 - Force a state when testing: `?time=day|sunset|night`, `?rain=1|0`, `?live=0` (no live visitors). Without `?time` the look follows the clock in IST.
 - Live visitors (`World/Presence.ts`, switch `LIVE_ROOM`) use a WebSocket to a Worker in a different repo (`aayushagrawall/files`, `src/room.js`). Local copies join only with `?live=1` (add `&liveurl=ws://...` for a local Worker), and automated browsers never do (`navigator.webdriver`), so Playwright can't show it.
 
@@ -74,7 +74,7 @@ There is no test suite. Verify changes by building and loading the page (desktop
 
 - **Phones.** `PHONE`/`TOUCH` in `config.ts`. Phones see the choice screen first and load the 3D only after "Explore the 3D room" (this is what keeps the mobile PageSpeed score high; don't load `Application` eagerly). On phones the monitor opens Lite in an overlay (`PhoneLite.ts`). No double-click on touch: give everything a tap path. No full-screen layers over scrollable content on touch devices.
 - **Loading screen.** No START button: the room opens when loading finishes; slow or reduced-motion devices get a START 3D / SKIP choice. Audio starts on the first click (`unlock` in `Audio/AudioManager.ts`). Nothing renders before `loadingScreenDone` except one warm-up frame.
-- **Room models** are meshopt-compressed and quantized, so node transforms carry an offset and scale: rotate props about the stored pivots in `World/roomData.ts`, and do shader maths in world space. Regenerate with `scripts/room-blender/build_room.py` + `install.sh`, never by hand. The builder's room comes from `builders_room.py`, which imports `build_room.py`, so a change there can change both.
+- **Room models** are meshopt-compressed and quantized, so node transforms carry an offset and scale: rotate props about the stored pivots in `World/roomData.ts`, and do shader maths in world space. Regenerate with `scripts/room-blender/builders_room.py` + `install.sh`, never by hand. It builds on `build_room.py` (the first room), so a change there changes this room too.
 - **Room lighting** is baked: `MeshBasicMaterial` with albedo x lightmap, day and night maps cross-faded in `BakedRoom.compose()`. There are no real lights to tweak.
 - **Three.js is r137**; newer APIs and shader chunks may not exist.
 - **Respect `REDUCED_MOTION`** for anything that animates on its own.

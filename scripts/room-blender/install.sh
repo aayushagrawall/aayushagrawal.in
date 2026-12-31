@@ -1,21 +1,15 @@
 #!/bin/bash
-# Copy a bake (OUT from build_room.py) into static/models/Room/, meshopt-compressing the GLBs,
-# and write the numbers the site needs (light map scales, prop positions) into
-# src/Application/World/roomData.ts.
-#   scripts/room-blender/install.sh OUT [path to gltf-transform cli.js] [room]
-# `room` is Room (today's, from build_room.py) or BuildersRoom (the preview, from builders_room.py:
-# its own folder and World/buildersRoomData.ts, and the maps' WebP compression happens here).
+# Copy a bake (OUT from builders_room.py) into static/models/BuildersRoom/: compress the maps to
+# WebP and the GLBs with meshopt, and write the numbers the site needs (light map scales, prop
+# positions) into src/Application/World/roomData.ts.
+#   scripts/room-blender/install.sh OUT [path to gltf-transform cli.js]
 set -e
 OUT=$1
 CLI=${2:-gltf-transform}
-ROOM=${3:-Room}
 HERE=$(dirname "$0")
-DEST=$HERE/../../static/models/$ROOM
+DEST=$HERE/../../static/models/BuildersRoom
 DATA=$HERE/../../src/Application/World/roomData.ts
-if [ "$ROOM" = BuildersRoom ]; then
-  DATA=$HERE/../../src/Application/World/buildersRoomData.ts
-  python3 "$HERE/builders_finish.py" "$OUT"
-fi
+python3 "$HERE/builders_finish.py" "$OUT"
 mkdir -p "$DEST"
 cp "$OUT"/albedo.webp "$OUT"/light-night.webp "$OUT"/light-day.webp "$DEST"/
 for m in room glow props; do

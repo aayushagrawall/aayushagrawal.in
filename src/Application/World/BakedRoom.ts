@@ -2,12 +2,12 @@ import * as THREE from 'three';
 import Application from '../Application';
 import BakedModel from '../Utils/BakedModel';
 import Resources from '../Utils/Resources';
-import { ROOM_DATA, ROOM_WINDOWS } from './rooms';
-import { NEW_ROOM, REDUCED_MOTION } from '../config';
+import { ROOM_DATA } from './roomData';
+import { REDUCED_MOTION } from '../config';
 
 /**
- * The streetwear bedroom around the CRT, modelled and light-baked in Blender
- * (scripts/room-blender/build_room.py). One mesh with one UV atlas:
+ * The bedroom around the CRT, modelled and light-baked in Blender
+ * (scripts/room-blender/builders_room.py). One mesh with one UV atlas:
  *   colour   = albedo.webp
  *   light    = light-night.webp / light-day.webp (baked lighting, stored scaled down; the
  *              scale comes back as the light map intensity)
@@ -32,12 +32,12 @@ const BACKGROUND: { [k in Time]: THREE.Color } = {
     night: new THREE.Color('#181a29'),
 };
 const SLEEP_TINT = new THREE.Color(0.13, 0.14, 0.22); // lights out: only a little moonlight
-// the builder's room: glowing things that aren't red, by the first part of their name
+// glowing things that aren't plain red, by the first part of their name
 const GLOW_COLORS: { [name: string]: number[] } = {
     cool: [0.36, 0.84, 1], // the PC's fans
     eyes: [0.5, 0.94, 1], // the robot
     warm: [1, 0.42, 0.2], // the soldering station's display
-    ...(NEW_ROOM ? { neon: [1, 0.3, 0.27] } : {}), // real tubes, so a little brighter
+    neon: [1, 0.3, 0.27], // real tubes, so a little brighter
 };
 const RIGHT_WALL = 6200;
 const SLEEP_BG = new THREE.Color('#050509');
@@ -127,11 +127,11 @@ export default class BakedRoom {
     sleepTarget = 0;
     neonMul = 1; // the neon sign's brightness (Toys flickers it)
     // the night bake is moody; on screen it's lifted so the room looks lively at first sight
-    nightGain = NEW_ROOM ? 2.4 : 2.8;
+    nightGain = 2.4;
     nightLift = new THREE.Color(0.1, 0.095, 0.13);
     rain = { value: 0 }; // rain on the window, eased (Toys turns it on and off)
     rainTarget = 0;
-    rightWall?: THREE.Object3D; // what hangs on the right wall (the builder's room)
+    rightWall?: THREE.Object3D; // what hangs on the right wall
 
     constructor() {
         this.application = new Application();
@@ -262,7 +262,7 @@ export default class BakedRoom {
     addGlow(group: THREE.Group) {
         const loader = new THREE.TextureLoader();
         for (const t of ['day', 'sunset', 'night'] as Time[]) {
-            const tex = loader.load(`${ROOM_WINDOWS}window-${t}.webp`);
+            const tex = loader.load(`textures/builders-room/window-${t}.webp`);
             tex.encoding = THREE.sRGBEncoding;
             this.windowTex[t] = tex;
         }
@@ -309,7 +309,7 @@ export default class BakedRoom {
                 };
                 m.customProgramCacheKey = () => 'baked-room-window';
             } else {
-                // LED strips and the neon sign: red light (paintGlow has the builder's room's other colours)
+                // LED strips: red light (GLOW_COLORS has the others)
                 m = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff3030') });
             }
             this.glow[child.uuid] = { m, name, phase: i++ * 1.7 };
