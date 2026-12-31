@@ -10,4 +10,4 @@
 - [x] **2. Pictures.** Retake `about-room.webp`, `og-room.jpg`, the six cards in `images/og/` (the resume card says `/resume`), `docs/social-preview.png` and `docs/demo.gif`. Alt texts match what is in them.
 - [x] **3. Words.** What's New, README, CLAUDE.md, the spec's status.
 - [x] **4. Check.** `npm run build`; the room, loading and phone checks on the built site; no request for an old file; an old `?room=old` link still opens the room.
-- [ ] **5. Live.** Merge to `main`, then the same checks on aayushagrawal.in.
+- [x] **5. Live.** Merge to `main`, then the same checks on aayushagrawal.in.
